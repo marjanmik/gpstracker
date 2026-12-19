@@ -1,0 +1,16 @@
+# Служебные файлы ОС и редакторов
+.DS_Store
+Thumbs.db
+desktop.ini
+*.log
+*.tmp
+*~
+
+# Настройки редакторов
+.vscode/
+.idea/
+*.iml
+*.swp
+
+# Node (если будете запускать проверки локально)
+node_modules/
