@@ -1,0 +1,239 @@
+/* Маршрут водителя — стили. Мобильный вид, тёмная тема через предпочтения системы. */
+
+:root {
+  --primary: #1B5E9B;
+  --primary-dark: #154C7E;
+  --success: #2E9E5B;
+  --danger: #D64545;
+  --warning: #B26A00;
+  --bg: #F2F4F7;
+  --card: #FFFFFF;
+  --text: #1F2933;
+  --muted: #6B7684;
+  --divider: #E0E4EA;
+  --radius: 12px;
+  --safe-bottom: env(safe-area-inset-bottom, 0px);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #12161B;
+    --card: #1C2229;
+    --text: #E8ECF1;
+    --muted: #9AA5B1;
+    --divider: #2A323B;
+    --primary: #3E8BCB;
+    --primary-dark: #1B5E9B;
+  }
+}
+
+* { box-sizing: border-box; }
+
+html, body {
+  margin: 0;
+  padding: 0;
+  background: var(--bg);
+  color: var(--text);
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+  font-size: 16px;
+  line-height: 1.45;
+  -webkit-text-size-adjust: 100%;
+}
+
+.topbar {
+  background: var(--primary);
+  color: #fff;
+  padding: calc(env(safe-area-inset-top, 0px) + 12px) 16px 12px;
+  position: sticky;
+  top: 0;
+  z-index: 10;
+}
+.topbar h1 { margin: 0; font-size: 18px; font-weight: 600; }
+
+main { padding: 16px; max-width: 720px; margin: 0 auto; }
+
+.screen { display: none; }
+.screen.active { display: block; }
+
+h2 { font-size: 20px; margin: 8px 0 16px; }
+h3 { font-size: 16px; margin: 20px 0 8px; }
+
+.card {
+  background: var(--card);
+  border: 1px solid var(--divider);
+  border-radius: var(--radius);
+  padding: 16px;
+  margin-bottom: 12px;
+}
+
+.state-card { display: flex; align-items: center; gap: 12px; font-size: 18px; font-weight: 600; }
+
+.dot { width: 14px; height: 14px; border-radius: 50%; flex: 0 0 auto; }
+.dot-idle { background: var(--muted); }
+.dot-active { background: var(--success); animation: pulse 1.6s infinite; }
+.dot-paused { background: var(--warning); }
+
+@keyframes pulse {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.35; }
+}
+
+.big-value {
+  font-size: 32px;
+  font-weight: 700;
+  color: var(--primary);
+  line-height: 1.1;
+}
+
+hr { border: 0; border-top: 1px solid var(--divider); margin: 12px 0; }
+
+.metrics { display: flex; gap: 8px; }
+.metrics > div { flex: 1; min-width: 0; }
+.metric-value { font-size: 16px; font-weight: 600; }
+.metric-label { font-size: 12px; color: var(--muted); }
+
+.address { font-size: 16px; margin-top: 4px; word-break: break-word; }
+
+.muted { color: var(--muted); font-size: 13px; }
+.small { font-size: 12px; }
+.hidden { display: none !important; }
+
+.alert {
+  background: #FFF8E1;
+  border: 1px solid #FFE082;
+  color: #7A4F01;
+  border-radius: 8px;
+  padding: 12px;
+  margin-bottom: 12px;
+  font-size: 14px;
+}
+@media (prefers-color-scheme: dark) {
+  .alert { background: #2E2718; border-color: #4A3D1E; color: #F0C674; }
+}
+
+.buttons { display: flex; flex-direction: column; gap: 10px; margin-top: 16px; }
+.row { display: flex; gap: 10px; }
+.row .btn { flex: 1; }
+
+.btn {
+  appearance: none;
+  border: 0;
+  border-radius: 10px;
+  padding: 15px 16px;
+  font-size: 16px;
+  font-weight: 600;
+  font-family: inherit;
+  cursor: pointer;
+  background: var(--divider);
+  color: var(--text);
+  min-height: 52px;
+  transition: opacity .15s;
+}
+.btn:disabled { opacity: .45; cursor: default; }
+.btn:active:not(:disabled) { transform: scale(.99); }
+
+.btn-primary { background: var(--success); color: #fff; }
+.btn-danger { background: var(--danger); color: #fff; }
+.btn-outline { background: transparent; border: 1px solid var(--divider); color: var(--text); }
+
+.links { display: flex; flex-direction: column; gap: 4px; margin-top: 20px; }
+
+.link {
+  appearance: none;
+  background: none;
+  border: 0;
+  color: var(--primary);
+  font-size: 15px;
+  font-family: inherit;
+  padding: 12px 4px;
+  text-align: left;
+  cursor: pointer;
+  text-decoration: none;
+}
+.link.back { padding-left: 0; margin-bottom: 4px; }
+
+/* Таблица отчёта */
+.city-header {
+  background: var(--primary);
+  color: #fff;
+  padding: 10px 12px;
+  border-radius: 8px;
+  margin-top: 10px;
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  font-weight: 600;
+}
+.city-header .num { font-weight: 500; white-space: nowrap; }
+
+.street-row {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  border: 1px solid var(--divider);
+  border-radius: 6px;
+  padding: 10px 12px;
+  margin-top: 2px;
+}
+.street-row .name { min-width: 0; word-break: break-word; }
+.street-row .num { color: var(--muted); white-space: nowrap; }
+
+.total-row {
+  background: var(--primary);
+  color: #fff;
+  padding: 12px;
+  border-radius: 8px;
+  margin-top: 12px;
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  font-weight: 700;
+}
+
+/* История */
+.history-item {
+  background: var(--card);
+  border: 1px solid var(--divider);
+  border-radius: var(--radius);
+  padding: 14px;
+  margin-bottom: 10px;
+}
+.history-item .date { font-weight: 600; }
+.history-item .dist { color: var(--primary); font-weight: 600; margin-top: 2px; }
+.history-item .cities { color: var(--muted); font-size: 13px; margin-top: 4px; }
+.history-item .actions { margin-top: 10px; display: flex; gap: 12px; }
+.history-item .actions button {
+  background: none; border: 0; color: var(--primary);
+  font-size: 14px; font-family: inherit; cursor: pointer; padding: 4px 0;
+}
+.history-item .actions .del { color: var(--danger); }
+
+.times { font-size: 14px; color: var(--text); }
+.times div { margin-top: 3px; }
+
+.field { display: block; margin-bottom: 16px; }
+.field > span { display: block; font-size: 14px; margin-bottom: 6px; }
+.field small { display: block; color: var(--muted); font-size: 12px; margin-top: 4px; }
+.field input[type="url"],
+.field input[type="email"],
+.field select {
+  width: 100%;
+  padding: 12px;
+  font-size: 16px;
+  font-family: inherit;
+  border: 1px solid var(--divider);
+  border-radius: 8px;
+  background: var(--bg);
+  color: var(--text);
+}
+.field input[type="range"] { width: 100%; }
+.field.checkbox { display: flex; align-items: center; gap: 10px; }
+.field.checkbox input { width: 20px; height: 20px; flex: 0 0 auto; }
+.field.checkbox span { margin: 0; }
+
+.footer {
+  text-align: center;
+  color: var(--muted);
+  font-size: 12px;
+  padding: 20px 16px calc(24px + var(--safe-bottom));
+}

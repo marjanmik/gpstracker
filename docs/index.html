@@ -1,0 +1,174 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#1B5E9B">
+<meta name="description" content="Запись маршрута автомобиля с отчётом по улицам и населённым пунктам">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Маршрут">
+<title>Маршрут водителя</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+
+<header class="topbar">
+  <h1>Маршрут водителя</h1>
+</header>
+
+<main>
+  <!-- ЭКРАН ЗАПИСИ -->
+  <section id="screen-record" class="screen active">
+
+    <div class="card state-card">
+      <span id="state-dot" class="dot dot-idle"></span>
+      <span id="state-text">Маршрут не начат</span>
+    </div>
+
+    <p id="started-at" class="muted">Маршрут ещё не начат</p>
+
+    <div id="alert-box" class="alert hidden" role="alert"></div>
+
+    <div class="card">
+      <div id="distance" class="big-value">0,000 км</div>
+      <hr>
+      <div class="metrics">
+        <div>
+          <div id="duration" class="metric-value">0 с</div>
+          <div class="metric-label">Время</div>
+        </div>
+        <div>
+          <div id="speed" class="metric-value">0,0 км/ч</div>
+          <div class="metric-label">Скорость</div>
+        </div>
+        <div>
+          <div id="points" class="metric-value">0</div>
+          <div class="metric-label">Точек</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="metric-label">Текущий адрес</div>
+      <div id="address" class="address">Определяется…</div>
+      <div id="geocode-progress" class="muted small hidden"></div>
+      <div id="wakelock-hint" class="muted small hidden"></div>
+    </div>
+
+    <div class="buttons">
+      <button id="btn-start" class="btn btn-primary">Начать маршрут</button>
+      <div class="row">
+        <button id="btn-pause" class="btn btn-outline">Пауза</button>
+        <button id="btn-resume" class="btn btn-outline">Продолжить</button>
+      </div>
+      <button id="btn-finish" class="btn btn-danger">Закончить маршрут</button>
+    </div>
+
+    <nav class="links">
+      <button id="btn-history" class="link">История маршрутов</button>
+      <button id="btn-settings" class="link">Настройки</button>
+    </nav>
+  </section>
+
+  <!-- ЭКРАН ОТЧЁТА -->
+  <section id="screen-report" class="screen">
+    <button class="link back" data-back>← Назад</button>
+    <h2>Отчёт о движении</h2>
+
+    <div id="report-loading" class="muted">Считаем отчёт…</div>
+
+    <div id="report-body" class="hidden">
+      <p id="report-period" class="muted"></p>
+
+      <div class="card">
+        <div class="metric-label">Общее расстояние за маршрут</div>
+        <div id="report-distance" class="big-value"></div>
+        <hr>
+        <div id="report-times" class="times"></div>
+        <div id="report-speeds" class="times"></div>
+      </div>
+
+      <div id="report-warning" class="alert hidden"></div>
+
+      <h3>Движение по населённым пунктам и улицам</h3>
+      <div id="report-table"></div>
+
+      <div class="buttons">
+        <button id="btn-share-csv" class="btn btn-primary">Скачать CSV</button>
+        <button id="btn-share-text" class="btn btn-outline">Отправить текстом</button>
+        <button id="btn-refresh-addresses" class="link">Дозагрузить адреса</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ЭКРАН ИСТОРИИ -->
+  <section id="screen-history" class="screen">
+    <button class="link back" data-back>← Назад</button>
+    <h2>История маршрутов</h2>
+    <div id="history-empty" class="muted hidden">Сохранённых маршрутов пока нет</div>
+    <div id="history-list"></div>
+  </section>
+
+  <!-- ЭКРАН НАСТРОЕК -->
+  <section id="screen-settings" class="screen">
+    <button class="link back" data-back>← Назад</button>
+    <h2>Настройки</h2>
+
+    <div class="card">
+      <label class="field">
+        <span>Сервис определения адресов</span>
+        <select id="set-provider">
+          <option value="nominatim">OpenStreetMap Nominatim</option>
+          <option value="custom">Свой сервис (URL ниже)</option>
+        </select>
+      </label>
+
+      <label class="field">
+        <span>URL своего сервиса</span>
+        <input id="set-custom-url" type="url" placeholder="https://example.com/reverse?lat={lat}&lon={lon}">
+        <small>Можно использовать {lat} и {lon} как подстановки.</small>
+      </label>
+
+      <label class="field">
+        <span>Контактный e-mail</span>
+        <input id="set-contact" type="email" placeholder="you@example.com">
+        <small>Нужен для User-Agent: этого требуют правила Nominatim.</small>
+      </label>
+
+      <label class="field">
+        <span>Как часто запрашивать адрес: <b id="set-distance-label">100</b> м</span>
+        <input id="set-distance" type="range" min="30" max="500" step="10" value="100">
+      </label>
+
+      <label class="field checkbox">
+        <input id="set-wakelock" type="checkbox" checked>
+        <span>Не давать экрану гаснуть во время записи</span>
+      </label>
+    </div>
+
+    <div class="card">
+      <div class="muted small">Кэш адресов: <b id="cache-size">0</b> записей</div>
+      <button id="btn-clear-cache" class="btn btn-outline">Очистить кэш адресов</button>
+    </div>
+
+    <div class="card">
+      <div id="storage-info" class="muted small"></div>
+    </div>
+
+    <p class="muted small">
+      Данные хранятся только на этом устройстве. Приложение не отправляет их на сервер.
+    </p>
+  </section>
+</main>
+
+<footer class="footer">
+  <div>Данные о местности: © OpenStreetMap, лицензия ODbL</div>
+</footer>
+
+<script type="module" src="js/app.js"></script>
+</body>
+</html>
