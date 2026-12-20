@@ -9,6 +9,7 @@ import {
 import { totalDistanceM } from './geo.js';
 import { buildReport, pointsNeedingAddress } from './report.js';
 import { reportTableHtml } from './render.js';
+import { APP_VERSION, VERSION_NOTES, versionLabel } from './version.js';
 import { buildCsv, buildTextReport } from './csv.js';
 import { Geocoder } from './geocoder.js';
 import { Tracker } from './tracker.js';
@@ -344,6 +345,7 @@ function renderReport(r) {
   const s = r.session;
   $('report-period').textContent =
     `Маршрут с ${fmt.dateTime(s.startMs)} по ${fmt.dateTime(s.endMs ?? Date.now())}`;
+  setText('report-version', versionLabel());
 
   $('report-distance').textContent = fmt.km(r.totalDistanceM) + ' км';
 
@@ -418,6 +420,8 @@ function openSettings() {
   setText('set-distance-label', String(settings.minGeocodeDistanceM));
   $('set-wakelock').checked = !!settings.keepScreenOn;
   setText('cache-size', String(geocoder.cacheSize));
+  showVersion();
+  showCacheVersion();
   updateStorageInfo();
 }
 
@@ -489,6 +493,101 @@ async function restoreIfAny() {
   render();
 }
 
+// ---------------------------------------------------------------------- Версия
+
+/**
+ * Показывает версию приложения в интерфейсе.
+ *
+ * Нужно, чтобы не угадывать, обновилось ли приложение на телефоне: service
+ * worker держит копию в офлайн-кэше, и старая версия может открываться даже
+ * после выкладывания новой.
+ */
+function showVersion() {
+  setText('app-version', versionLabel());
+  setText('settings-version', versionLabel());
+  setText('settings-notes', VERSION_NOTES);
+}
+
+/** Версия кэша service worker — по ней видно, какая сборка закэширована. */
+async function showCacheVersion() {
+  try {
+    const cacheNames = await caches.keys();
+    const appCaches = cacheNames.filter((n) => n.startsWith('route-tracker'));
+    setText('settings-cache-version',
+      appCaches.length ? 'Кэш: ' + appCaches.join(', ') : 'Кэш ещё не создан');
+  } catch {
+    setText('settings-cache-version', 'Кэш недоступен в этом браузере');
+  }
+}
+
+/**
+ * Проверяет, не вышла ли новая версия.
+ *
+ * Запрашивает version.js в обход кэша: если на сервере версия отличается от
+ * загруженной, значит, приложение обновилось, а на телефоне ещё старая копия.
+ * Это и есть самая частая причина «функция не появилась».
+ */
+async function checkForUpdate({ silent = false } = {}) {
+  const status = $('update-status');
+  const badge = $('update-available');
+  try {
+    const response = await fetch('js/version.js?nocache=' + Date.now(), {
+      cache: 'no-store',
+    });
+    if (!response.ok) throw new Error('нет ответа');
+    const text = await response.text();
+    const m = text.match(/APP_VERSION\s*=\s*['"]([^'"]+)['"]/);
+    const serverVersion = m ? m[1] : null;
+
+    if (serverVersion && serverVersion !== APP_VERSION) {
+      badge.classList.remove('hidden');
+      status.textContent = `На сервере версия ${serverVersion}, у вас ${APP_VERSION}. `
+        + 'Нажмите «Обновить приложение».';
+      return { serverVersion, updated: true };
+    }
+
+    badge.classList.add('hidden');
+    status.textContent = serverVersion
+      ? `Установлена последняя версия (${APP_VERSION}).`
+      : 'Не удалось определить версию на сервере.';
+    return { serverVersion, updated: false };
+  } catch (e) {
+    badge.classList.add('hidden');
+    if (!silent) {
+      status.textContent = 'Не удалось проверить обновление: нет связи с сервером.';
+    }
+    return { updated: false, error: true };
+  }
+}
+
+/**
+ * Сбрасывает офлайн-кэш и перезагружает страницу.
+ *
+ * Именно это лечит «на телефоне старая версия»: снимает регистрацию service
+ * worker вместе с его кэшем. Данные маршрутов лежат в IndexedDB и НЕ теряются —
+ * кэш хранит только код приложения.
+ */
+async function updateApp() {
+  const status = $('update-status');
+  const btn = $('btn-check-update');
+  btn.disabled = true;
+  status.textContent = 'Обновляем…';
+
+  try {
+    if ('serviceWorker' in navigator) {
+      const regs = await navigator.serviceWorker.getRegistrations();
+      await Promise.all(regs.map((r) => r.unregister()));
+    }
+    if (typeof caches !== 'undefined') {
+      const keys = await caches.keys();
+      await Promise.all(keys.filter((k) => k.startsWith('route-tracker')).map((k) => caches.delete(k)));
+    }
+  } catch { /* не критично: перезагрузка всё равно поможет */ }
+
+  status.textContent = 'Готово, перезагружаем…';
+  location.reload();
+}
+
 // ------------------------------------------------------------------- Инициализация
 
 function bindEvents() {
@@ -542,6 +641,17 @@ function bindEvents() {
     setText('cache-size', '0');
     alert('Кэш адресов очищен.');
   });
+
+  // Версия и обновление
+  $('btn-check-update').addEventListener('click', async () => {
+    const result = await checkForUpdate({ silent: true });
+    if (result.updated) {
+      await updateApp();
+    } else if (!result.error) {
+      $('update-status').textContent = `Установлена последняя версия (${APP_VERSION}).`;
+    }
+  });
+  $('update-available').addEventListener('click', updateApp);
 
   // Возврат к вкладке — снова удерживаем экран и сохраняем трек
   document.addEventListener('visibilitychange', () => {
@@ -600,12 +710,17 @@ async function init() {
   }
 
   await restoreIfAny();
+  showVersion();
   render();
 
   // Регистрируем service worker (для установки на домашний экран и офлайн-оболочки)
   if ('serviceWorker' in navigator) {
     navigator.serviceWorker.register('sw.js').catch(() => { /* не критично */ });
   }
+
+  // Тихая проверка обновления при запуске: если на сервере новее, внизу
+  // главного экрана появится заметная пометка «Есть обновление».
+  checkForUpdate({ silent: true }).catch(() => { /* нет сети — не беда */ });
 }
 
 init();

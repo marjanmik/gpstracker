@@ -16,7 +16,7 @@
  * по городам и общий итог всегда совпадают.
  */
 
-import { shouldCount, distanceBetweenPoints, MAX_ACCURACY_M, MAX_SPEED_MPS } from './geo.js';
+import { shouldCount, distanceBetweenPoints, distanceM, MAX_ACCURACY_M, MAX_SPEED_MPS } from './geo.js';
 import { activeDurationMs, totalDurationMs } from './session.js';
 import { UNKNOWN_PLACE } from './format.js';
 
@@ -29,6 +29,18 @@ const MIN_DIRECTION_SEGMENT_M = 25;
 
 /** Поворот круче этого угла считается разворотом — начинается новый проезд. */
 const REVERSAL_ANGLE_DEG = 120;
+
+/**
+ * Возврат к началу текущего проезда (метры). Если машина снова оказалась там,
+ * откуда начала ехать по этой улице, значит, она проехала её ещё раз:
+ * например, обогнула квартал и опять выехала на ту же улицу в ту же сторону.
+ * Такой случай не ловят ни смена улицы (промежуточные могли не определиться),
+ * ни разворот (направление движения не менялось).
+ */
+const LOOP_RETURN_M = 40;
+
+/** Круг засчитываем, только если по улице уже проехали хотя бы столько метров. */
+const MIN_PASSAGE_FOR_LOOP_M = 200;
 
 export function buildReport(session, nowMs = Date.now()) {
   const points = session.points;
@@ -74,6 +86,7 @@ export function buildReport(session, nowMs = Date.now()) {
   let curStore = null;
   let curPassage = null;
   let curHeading = null;              // направление проезда в градусах
+  let curStart = null;                // точка начала текущего проезда
 
   for (let i = 1; i < points.length; i++) {
     const prev = points[i - 1];
@@ -103,12 +116,21 @@ export function buildReport(session, nowMs = Date.now()) {
       && d >= MIN_DIRECTION_SEGMENT_M
       && angleDiff(bearing, curHeading) > REVERSAL_ANGLE_DEG;
 
-    // Новая улица или разворот — начинаем новый проезд.
-    if (store !== curStore || curPassage == null || reversed) {
+    // Возврат к началу проезда: машина снова там, откуда начала эту улицу,
+    // значит проехала её ещё раз (обогнула квартал и опять выехала сюда).
+    const loopsBack = curPassage != null
+      && curStore === store
+      && curPassage.distanceM >= MIN_PASSAGE_FOR_LOOP_M
+      && curStart != null
+      && distanceM(cur.lat, cur.lon, curStart.lat, curStart.lon) <= LOOP_RETURN_M;
+
+    // Новая улица, разворот или возврат к началу — начинаем новый проезд.
+    if (store !== curStore || curPassage == null || reversed || loopsBack) {
       curPassage = { distanceM: 0, segments: 0, startMs: prev.t, endMs: cur.t };
       store.passages.push(curPassage);
       curStore = store;
       curHeading = null;
+      curStart = prev;
       totalPassages++;
     }
 

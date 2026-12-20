@@ -10,13 +10,14 @@
  * Стратегия — «сначала кэш», поэтому без этого у пользователей,
  * уже открывавших приложение, останется старая версия кода.
  */
-const CACHE = 'route-tracker-v3';
+const CACHE = 'route-tracker-v5';
 
 const SHELL = [
   './',
   './index.html',
   './css/style.css',
   './js/app.js',
+  './js/version.js',
   './js/geo.js',
   './js/format.js',
   './js/session.js',
@@ -58,11 +59,26 @@ self.addEventListener('fetch', (event) => {
   // у него свои правила и лимиты.
   if (url.origin !== self.location.origin) return;
 
-  // Стратегия «сначала кэш»: приложение должно открываться мгновенно и офлайн.
+  // Файл версии всегда берём из сети. Иначе проверка обновлений сравнивала бы
+  // сервер с его же закэшированной копией и всегда говорила «версия свежая» —
+  // именно из-за этого старая версия могла оставаться на телефоне незамеченной.
+  if (url.pathname.endsWith('/js/version.js')) {
+    event.respondWith(
+      fetch(request).catch(() => caches.match(request).then(
+        (cached) => cached || new Response('', { status: 503 })))
+    );
+    return;
+  }
+
+  // Стратегия «сначала кэш, но с обновлением в фоне» (stale-while-revalidate):
+  // страница открывается мгновенно из кэша, а свежая копия тихо скачивается
+  // и кладётся в кэш — значит, при следующем открытии версия уже новая.
+  //
+  // Раньше здесь был чистый «сначала кэш»: пользователь мог неделями видеть
+  // старую версию и не понимать, обновилось ли приложение.
   event.respondWith(
     caches.match(request).then((cached) => {
-      if (cached) return cached;
-      return fetch(request)
+      const fromNetwork = fetch(request)
         .then((response) => {
           if (response.ok && response.type === 'basic') {
             const copy = response.clone();
@@ -73,8 +89,12 @@ self.addEventListener('fetch', (event) => {
         .catch(() => {
           // Офлайн и файла нет в кэше — для навигации отдаём главную страницу.
           if (request.mode === 'navigate') return caches.match('./index.html');
-          return new Response('Нет соединения', { status: 503, statusText: 'Offline' });
+          return cached || new Response('Нет соединения', { status: 503, statusText: 'Offline' });
         });
+
+      // Есть кэш — отдаём сразу, обновление идёт в фоне.
+      if (cached) return cached;
+      return fromNetwork;
     })
   );
 });

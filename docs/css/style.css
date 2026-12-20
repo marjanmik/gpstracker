@@ -224,6 +224,25 @@ hr { border: 0; border-top: 1px solid var(--divider); margin: 12px 0; }
   font-weight: 700;
 }
 
+/* Версия приложения */
+.version-line {
+  margin: 18px 0 4px;
+  text-align: center;
+  font-size: 12px;
+  color: var(--muted);
+}
+.small-value { font-size: 18px; }
+.update-badge {
+  display: inline-block;
+  margin-left: 6px;
+  padding: 1px 8px;
+  border-radius: 10px;
+  background: var(--warning);
+  color: #fff;
+  font-size: 11px;
+  font-weight: 600;
+}
+
 /* История */
 .history-item {
   background: var(--card);

@@ -72,6 +72,11 @@
       <button id="btn-history" class="link">История маршрутов</button>
       <button id="btn-settings" class="link">Настройки</button>
     </nav>
+
+    <p class="version-line">
+      <span id="app-version">Версия…</span>
+      <span id="update-available" class="update-badge hidden">Есть обновление</span>
+    </p>
   </section>
 
   <!-- ЭКРАН ОТЧЁТА -->
@@ -83,6 +88,7 @@
 
     <div id="report-body" class="hidden">
       <p id="report-period" class="muted"></p>
+      <p id="report-version" class="muted small"></p>
 
       <div class="card">
         <div class="metric-label">Общее расстояние за маршрут</div>
@@ -153,6 +159,15 @@
     <div class="card">
       <div class="muted small">Кэш адресов: <b id="cache-size">0</b> записей</div>
       <button id="btn-clear-cache" class="btn btn-outline">Очистить кэш адресов</button>
+    </div>
+
+    <div class="card">
+      <div class="metric-label">Версия приложения</div>
+      <div id="settings-version" class="big-value small-value">…</div>
+      <div id="settings-notes" class="muted small"></div>
+      <div id="settings-cache-version" class="muted small"></div>
+      <button id="btn-check-update" class="btn btn-outline">Проверить обновление</button>
+      <div id="update-status" class="muted small"></div>
     </div>
 
     <div class="card">

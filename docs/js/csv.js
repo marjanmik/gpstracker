@@ -4,6 +4,7 @@
 
 import { UNKNOWN_PLACE, km, meters, speedKmh, percent, durationClock, dateTime, durationHuman, timeOnly, passagesLabel } from './format.js';
 import { flatRows, passageRows } from './report.js';
+import { versionLabel } from './version.js';
 
 const SEP = ';';
 
@@ -82,6 +83,9 @@ export function buildCsv(report) {
   out += row([]);
   out += row(['ИТОГО ПРОЙДЕНО, км', km(report.totalDistanceM)]);
   out += row(['Отчёт сформирован', dateTime(Date.now())]);
+  // Версия в отчёте: по сохранённому файлу видно, какая сборка его построила
+  // и есть ли в ней разбивка по проездам.
+  out += row(['Версия приложения', versionLabel()]);
 
   return out;
 }
@@ -95,6 +99,7 @@ export function buildTextReport(report) {
   lines.push('ОТЧЁТ О ДВИЖЕНИИ АВТОМОБИЛЯ');
   lines.push(`Начало: ${dateTime(s.startMs)}`);
   lines.push(`Окончание: ${dateTime(end)}`);
+  lines.push(`Версия приложения: ${versionLabel()}`);
   lines.push(`Время в движении: ${durationHuman(report.movingMs)}`);
   if (report.pausedMs > 0) lines.push(`Стоянки (паузы): ${durationHuman(report.pausedMs)}`);
   lines.push(`ОБЩЕЕ РАССТОЯНИЕ: ${km(report.totalDistanceM)} км`);
