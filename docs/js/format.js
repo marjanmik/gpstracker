@@ -52,6 +52,31 @@ export function dateTimeShort(ms) {
   });
 }
 
+/** Только время «14:35» — для проездов внутри одного маршрута. */
+export function timeOnly(ms) {
+  return new Date(ms).toLocaleTimeString('ru-RU', {
+    hour: '2-digit', minute: '2-digit',
+  });
+}
+
+/**
+ * Русское склонение по числу: word(2, 'проезд', 'проезда', 'проездов') → 'проезда'.
+ * Формы: one — 1, 21; few — 2–4, 22–24; many — 0, 5–20, 25–30.
+ */
+export function plural(n, one, few, many) {
+  const abs = Math.abs(n) % 100;
+  if (abs >= 11 && abs <= 14) return many;
+  const last = abs % 10;
+  if (last === 1) return one;
+  if (last >= 2 && last <= 4) return few;
+  return many;
+}
+
+/** «3 проезда» — для подписи улицы в отчёте. */
+export function passagesLabel(n) {
+  return `${n} ${plural(n, 'проезд', 'проезда', 'проездов')}`;
+}
+
 /** Имя файла: 2026-12-19_09-52 */
 export function fileTimestamp(ms) {
   const d = new Date(ms);

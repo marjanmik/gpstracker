@@ -8,6 +8,7 @@ import {
 } from './session.js';
 import { totalDistanceM } from './geo.js';
 import { buildReport, pointsNeedingAddress } from './report.js';
+import { reportTableHtml } from './render.js';
 import { buildCsv, buildTextReport } from './csv.js';
 import { Geocoder } from './geocoder.js';
 import { Tracker } from './tracker.js';
@@ -356,6 +357,7 @@ function renderReport(r) {
     `Средняя скорость: ${fmt.speedKmh(r.avgSpeedMps)} км/ч`,
     `Максимальная скорость: ${fmt.speedKmh(r.maxSpeedMps)} км/ч`,
     `Населённых пунктов: ${r.cities.length}`,
+    `Проездов по улицам: ${r.totalPassages}`,
   ].map((line) => `<div>${escapeHtml(line)}</div>`).join('');
 
   // Предупреждения
@@ -373,29 +375,7 @@ function renderReport(r) {
   }
 
   // Таблица
-  const parts = [];
-  for (const city of r.cities) {
-    const share = r.totalDistanceM > 0 ? city.distanceM / r.totalDistanceM : 0;
-    parts.push(`<div class="city-header"><span>${escapeHtml(city.city)}</span>`
-      + `<span class="num">${fmt.km(city.distanceM)} км · ${fmt.percent(share)} %</span></div>`);
-    for (const st of city.streets) {
-      const sh = r.totalDistanceM > 0 ? st.distanceM / r.totalDistanceM : 0;
-      parts.push(`<div class="street-row"><span class="name">${escapeHtml(st.street)}</span>`
-        + `<span class="num">${fmt.km(st.distanceM)} км · ${fmt.percent(sh)} %</span></div>`);
-    }
-  }
-  if (r.unknownCityStreets.length) {
-    const share = r.totalDistanceM > 0 ? r.unknownCityDistanceM / r.totalDistanceM : 0;
-    parts.push(`<div class="city-header"><span>${fmt.UNKNOWN_PLACE}</span>`
-      + `<span class="num">${fmt.km(r.unknownCityDistanceM)} км · ${fmt.percent(share)} %</span></div>`);
-    for (const st of r.unknownCityStreets) {
-      parts.push(`<div class="street-row"><span class="name">${escapeHtml(st.street)}</span>`
-        + `<span class="num">${fmt.km(st.distanceM)} км</span></div>`);
-    }
-  }
-  parts.push(`<div class="total-row"><span>Общее расстояние за маршрут</span>`
-    + `<span>${fmt.km(r.totalDistanceM)} км</span></div>`);
-  $('report-table').innerHTML = parts.join('');
+  $('report-table').innerHTML = reportTableHtml(r);
 }
 
 function escapeHtml(text) {

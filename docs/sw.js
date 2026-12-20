@@ -10,7 +10,7 @@
  * Стратегия — «сначала кэш», поэтому без этого у пользователей,
  * уже открывавших приложение, останется старая версия кода.
  */
-const CACHE = 'route-tracker-v2';
+const CACHE = 'route-tracker-v3';
 
 const SHELL = [
   './',
@@ -21,6 +21,7 @@ const SHELL = [
   './js/format.js',
   './js/session.js',
   './js/report.js',
+  './js/render.js',
   './js/csv.js',
   './js/storage.js',
   './js/geocoder.js',

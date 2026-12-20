@@ -169,6 +169,7 @@ hr { border: 0; border-top: 1px solid var(--divider); margin: 12px 0; }
 .street-row {
   display: flex;
   justify-content: space-between;
+  align-items: center;
   gap: 12px;
   border: 1px solid var(--divider);
   border-radius: 6px;
@@ -177,6 +178,39 @@ hr { border: 0; border-top: 1px solid var(--divider); margin: 12px 0; }
 }
 .street-row .name { min-width: 0; word-break: break-word; }
 .street-row .num { color: var(--muted); white-space: nowrap; }
+
+/* Улица, по которой проехали несколько раз: под ней раскрываются проезды */
+.street-block { display: block; }
+.street-row-multi { border-bottom-left-radius: 0; border-bottom-right-radius: 0; }
+.passages {
+  display: inline-block;
+  margin-left: 6px;
+  padding: 1px 7px;
+  border-radius: 10px;
+  background: var(--divider);
+  color: var(--muted);
+  font-size: 12px;
+  white-space: nowrap;
+}
+.passage-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  padding: 6px 12px 6px 26px;
+  margin-top: 0;
+  border: 1px solid var(--divider);
+  border-top: none;
+  font-size: 14px;
+}
+/* Скругляем низ последнего проезда внутри блока этой улицы
+   (внутри .street-block, поэтому :last-child — именно последний проезд). */
+.street-block .passage-row:last-child {
+  border-bottom-left-radius: 6px;
+  border-bottom-right-radius: 6px;
+}
+.passage-row .name { min-width: 0; word-break: break-word; color: var(--muted); }
+.passage-row .num { color: var(--muted); white-space: nowrap; }
 
 .total-row {
   background: var(--primary);
